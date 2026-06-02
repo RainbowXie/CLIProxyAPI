@@ -1,6 +1,7 @@
 package openai
 
 import (
+	"os"
 	"encoding/json"
 	"sort"
 	"strings"
@@ -19,6 +20,14 @@ var (
 	codexClientDefaultTemplate    map[string]any
 	codexClientModelTemplatesErr  error
 )
+
+// SetCodexCatalogFile sets the path to an external JSON file containing
+// custom Codex client model catalog entries. Call before any request is served.
+func SetCodexCatalogFile(path string) {
+	codexCatalogFilePath = strings.TrimSpace(path)
+}
+
+var codexCatalogFilePath string
 
 var codexClientAllowedReasoningLevels = map[string]struct{}{
 	"none":   {},
@@ -90,6 +99,22 @@ func loadCodexClientModelTemplates() (map[string]map[string]any, map[string]any,
 			codexClientModelTemplates[slug] = cloneCodexClientModelMap(model)
 			if slug == "gpt-5.5" {
 				codexClientDefaultTemplate = cloneCodexClientModelMap(model)
+			}
+		}
+
+		// Merge external catalog file if configured.
+		if codexCatalogFilePath != "" {
+			if data, err := os.ReadFile(codexCatalogFilePath); err == nil {
+				var extra codexClientModelsPayload
+				if err := json.Unmarshal(data, &extra); err == nil {
+					for _, model := range extra.Models {
+						slug := strings.TrimSpace(stringModelValue(model, "slug"))
+						if slug == "" {
+							continue
+						}
+						codexClientModelTemplates[slug] = cloneCodexClientModelMap(model)
+					}
+				}
 			}
 		}
 	})

@@ -177,6 +177,10 @@ type CodexHeaderDefaults struct {
 
 // CodexConfig configures provider-wide Codex request behavior.
 type CodexConfig struct {
+	// CatalogFile is an optional path to a JSON file containing custom Codex client model catalog entries.
+	// When set, models defined in this file are merged with (and override) the built-in catalog.
+	// The file format matches the embedded codex_client_models.json structure.
+	CatalogFile string `yaml:"catalog-file,omitempty" json:"catalog-file,omitempty"`
 	IdentityConfuse bool `yaml:"identity-confuse" json:"identity-confuse"`
 }
 
